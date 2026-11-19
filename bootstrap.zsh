@@ -8,6 +8,7 @@ set -o nounset   # Error on unset variables
 # Import some helper functions
 ################################################################################
 DOTFILES_DIR="${0:a:h}"
+cd "$DOTFILES_DIR"  # the relative paths below assume this folder
 export SHELL_DIR_FUNCTIONS="$DOTFILES_DIR/shell/functions"
 
 echo "[⋯] Importing helper functions from: $SHELL_DIR_FUNCTIONS"
@@ -178,7 +179,7 @@ else
   chsh -s "$PATH_TO_ZSHELL"
 fi
 
-if [[ -v ZSH ]]; then
+if [[ -d "${ZSH:-$HOME/.oh-my-zsh}" ]]; then
   log_success "Oh My Zsh is already installed!"
 else
   log_info "Installing Oh My Zsh..."
@@ -239,11 +240,12 @@ fi
 
 # Create playground venv
 PY_PLAYGROUND_VENV="$HOME/.venvs/.venv"
-if [[ -d "$PY_PLAYGROUND_VENV" ]]; then
+if [[ -x "$PY_PLAYGROUND_VENV/bin/ipython" ]]; then
   log_success "Playground Python venv already exists at: $PY_PLAYGROUND_VENV"
 else
   log_info "Creating playground Python venv at: $PY_PLAYGROUND_VENV"
-  uv venv --python=3.14 "$PY_PLAYGROUND_VENV"
+  uv venv --allow-existing --python=3.14 "$PY_PLAYGROUND_VENV"
+  uv pip install --python "$PY_PLAYGROUND_VENV/bin/python" ipython ipykernel pandas
 fi
 
 
@@ -299,6 +301,14 @@ if [[ -d "$HOME/.cargo/bin" ]]; then
 else
   log_info "Installing Rust..."
   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- --no-modify-path --verbose -y
+fi
+
+# A migrated ~/.cargo can arrive without ~/.rustup, leaving cargo with no toolchain
+if "$HOME/.cargo/bin/rustup" default &>/dev/null; then
+  log_success "Rust has a default toolchain!"
+else
+  log_info "Setting the default Rust toolchain to stable..."
+  "$HOME/.cargo/bin/rustup" default stable
 fi
 
 gsc "Sublime Text's 'One Dark' theme" \
