@@ -33,6 +33,8 @@ STUB = "#!" + sys.executable + "\n" + textwrap.dedent("""\
     with open(os.environ["HC_TEST_EVENTS"], "a") as log:
         log.write(json.dumps([name, *args]) + "\\n")
     command = " ".join([name, *args])
+    if command == "brew bundle cleanup --global":
+        print(os.environ.get("HC_TEST_CLEANUP_OUTPUT", ""), end="", flush=True)
     failure = json.loads(os.environ["HC_TEST_FAILURES"]).get(command, 0)
     if failure:
         print("Simulated failure: " + command, file=sys.stderr)
@@ -91,6 +93,7 @@ class UpdateEverythingTests(unittest.TestCase):
         missing=(),
         omz=True,
         gpg_output="",
+        cleanup_output="",
         strict=False,
         helper=False,
     ):
@@ -127,6 +130,7 @@ class UpdateEverythingTests(unittest.TestCase):
                 "HC_TEST_FAILURES": json.dumps(failures or {}),
                 "HC_TEST_YARN_DIR": str(yarn_dir),
                 "HC_TEST_GPG_OUTPUT": gpg_output,
+                "HC_TEST_CLEANUP_OUTPUT": cleanup_output,
                 "HC_TEST_STRICT": "1" if strict else "0",
                 "HC_TEST_HELPER": "1" if helper else "0",
             })
@@ -225,6 +229,19 @@ class UpdateEverythingTests(unittest.TestCase):
         result, events = self.run_updater(failures={"brew bundle --global": 9})
         self.assert_failed(result, "brew bundle --global (exit 9)")
         self.assertIn(["brew", "upgrade", "--no-ask"], events)
+
+    def test_bundle_failure_names_the_unsatisfied_entries(self):
+        check = ["brew", "bundle", "check", "--global", "--verbose"]
+        result, events = self.run_updater(failures={"brew bundle --global": 9})
+        self.assertEqual(events[events.index(["brew", "bundle", "--global"]) + 1], check)
+        self.assertIn("still unsatisfied", result.stdout)
+
+        result, events = self.run_updater()
+        self.assertNotIn(check, events)
+
+        result, events = self.run_updater(failures={"brew bundle --global": 130})
+        self.assertEqual(result.returncode, 130, result.stderr)
+        self.assertEqual(events[-1], ["brew", "bundle", "--global"])
 
     def test_multiple_failures_are_reported_and_interactive_shell_is_not_restarted(self):
         result, events = self.run_updater(interactive=True, failures={
@@ -358,6 +375,32 @@ class UpdateEverythingTests(unittest.TestCase):
         self.assertEqual(events, [["uv", "argument"]])
         self.assertIn("Running `Custom update`...", result.stdout)
         self.assertIn("RECORDED: Custom update (exit 9)", result.stdout)
+
+    def test_brewfile_check_reports_only_unlisted_packages(self):
+        preview = "Would `brew cleanup`:\nWould remove: /cache/old (1MB)\n"
+        hint = "Run `brew bundle cleanup --force` to make these changes.\n"
+        failing = {"brew bundle cleanup --global": 1}
+
+        result, _ = self.run_updater(
+            "_hc::check_brewfile", helper=True, cleanup_output=preview + hint,
+        )
+        self.assertIn("SUCCESS: All installed packages are listed", result.stdout)
+        self.assertNotIn("Would remove", result.stdout)
+
+        result, _ = self.run_updater(
+            "_hc::check_brewfile", helper=True, failures=failing,
+            cleanup_output="Would uninstall formulae:\nduti\n" + preview + hint,
+        )
+        self.assertIn("WARNING: Found installed packages not listed", result.stdout)
+        self.assertIn("Would uninstall formulae:\nduti\nAdd them", result.stdout)
+        self.assertNotIn("Would remove", result.stdout)
+
+        result, _ = self.run_updater(
+            "_hc::check_brewfile", helper=True, failures=failing,
+            cleanup_output="Error: No Brewfile found\n",
+        )
+        self.assertIn("ERROR: Error running brew bundle cleanup", result.stderr)
+        self.assertIn("No Brewfile found", result.stdout)
 
 
 if __name__ == "__main__":

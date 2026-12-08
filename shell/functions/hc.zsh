@@ -41,6 +41,22 @@ _hc::check_dotfiles() {
   fi
 }
 
+_hc::check_brewfile() {
+  local cleanup_output
+  # brew exits 1 only when it would uninstall or untap something; a pending `brew cleanup` alone exits 0.
+  if cleanup_output=$(brew bundle cleanup --global 2>&1); then
+    log_success "All installed packages are listed in the global Brewfile!"
+  elif [[ "$cleanup_output" == *("Would uninstall "|"Would untap:")* ]]; then
+    log_warning "Found installed packages not listed in the global Brewfile!"
+    # Keep the unlisted packages; drop the `brew cleanup` preview and brew's own hint.
+    print -r -- "${cleanup_output%%$'\n'(Would \`brew cleanup\`:|Run \`brew bundle cleanup)*}"
+    echo "Add them to the Brewfile, or run $(bold 'brew bundle cleanup --global') to uninstall them."
+  else
+    log_error "Error running brew bundle cleanup:"
+    print -r -- "$cleanup_output"
+  fi
+}
+
 hc-doctor() {
   if [[ "$*" == *--help* ]]; then
     echo "Usage: hc-doctor [OPTIONS]"
@@ -74,17 +90,7 @@ hc-doctor() {
   _hc::check_expired_gpg_keys
 
   if [[ "$*" != *--skip-brewfile* ]]; then
-    brew_bundle_cleanup_output=$(brew bundle cleanup --global 2>&1)
-    brew_bundle_cleanup_output="${brew_bundle_cleanup_output//brew bundle cleanup/brew bundle cleanup --global}"
-    if [[ $? -ne 0 ]]; then
-      log_error "Error running brew bundle cleanup:"
-      echo "$brew_bundle_cleanup_output"
-    elif [[ -n "$brew_bundle_cleanup_output" ]]; then
-      log_warning "Found installed packages not listed in the global Brewfile! You may want to update it."
-      echo "$brew_bundle_cleanup_output"
-    else
-      log_success "All installed packages are listed in the global Brewfile!"
-    fi
+    _hc::check_brewfile
   fi
 
   brew_outdated_output=$(brew outdated --verbose)
@@ -128,6 +134,18 @@ _hc::run_update_step() {
   }
   # The caller decides the overall result after all steps have been attempted.
   return 0
+}
+
+_hc::brew_bundle() {
+  brew bundle --global || {
+    local bundle_exit_code=$?
+    # The install output scrolls away, so name the Brewfile entries that are still unsatisfied.
+    if (( bundle_exit_code != 130 && bundle_exit_code != 143 )); then
+      log_warning "Brewfile entries that are still unsatisfied:"
+      brew bundle check --global --verbose
+    fi
+    return $bundle_exit_code
+  }
 }
 
 _hc::update_yarn_globals() {
@@ -202,7 +220,7 @@ hc-update-everything() {
 
   # Update brew packages
   _hc::run_update_step brew update
-  _hc::run_update_step brew bundle --global
+  _hc::run_update_step --label "brew bundle --global" _hc::brew_bundle
   _hc::run_update_step brew upgrade --no-ask
   if (( brew_greedy_latest )); then
     _hc::run_update_step brew upgrade --no-ask --greedy-latest
