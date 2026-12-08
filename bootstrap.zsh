@@ -339,6 +339,11 @@ log_info "Restoring application settings (using Mackup)..."
 ln -snfTv "$(realpath .mackup.cfg)" "$HOME/.mackup.cfg"
 mackup restore --force
 
+# GnuPG lock files copied from another Mac make gpg wait forever; a lock records its owner's hostname on line 2
+for lock in "$HOME"/.gnupg/**/*.lock(N) "$HOME"/.gnupg/**/.\#lk*(N); do
+  [[ "$(sed -n 2p "$lock")" == "$(uname -n)" ]] || rm -fv "$lock"
+done
+
 log_info "Setting up macOS preferences..."
 log_warning "This will update many of the default settings and system preferences!"
 source ./scripts/macos.zsh
