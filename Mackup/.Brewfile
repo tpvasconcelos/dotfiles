@@ -1,4 +1,14 @@
 ################################################################################
+# Machine profile
+################################################################################
+
+# On a Canva work machine the dev-env (Ansible + Iru) installs some software
+# itself. Homebrew must not install those entries there: the installs collide
+# with Canva's files or get removed again on the next Ansible run.
+canva_managed = Dir.exist?(File.expand_path("~/.ansible-dev-env"))
+
+
+################################################################################
 # Base dependencies
 ################################################################################
 
@@ -55,9 +65,10 @@ brew "kcat"                 # https://github.com/edenhill/kcat
 # Programming languages  ---
 brew "golang"               # old unavailable flag: --cross-compile-common
 brew "ruby"
+brew "mise"                 # https://mise.jdx.dev/ (~/.zshrc activates it)
 
 # Javascript dev tools  ---
-#brew "node"
+brew "node" unless canva_managed            # Canva: /usr/local/bin/node
 brew "yarn"
 
 # Infra/DevOps tools  ---
@@ -77,7 +88,7 @@ brew "git"
 brew "git-crypt"
 brew "gnupg"
 brew "pinentry-mac"
-brew "git-lfs"
+brew "git-lfs" unless canva_managed         # Canva: /usr/local/bin/git-lfs; Ansible removes the brew one
 brew "git-filter-repo"      # https://github.com/newren/git-filter-repo
 brew "multi-git-status"     # https://github.com/fboender/multi-git-status
 brew "git-town"             # https://git-town.com/
@@ -105,7 +116,7 @@ cask "openinterminal-lite"      # https://github.com/Ji4n1ng/OpenInTerminal
 cask "openineditor-lite"        # https://github.com/Ji4n1ng/OpenInTerminal
 
 # Docker and virtualbox  ---
-cask "docker-desktop"
+cask "docker-desktop" unless canva_managed  # Canva: Podman Desktop, and Ansible owns /usr/local/bin/docker
 #cask "virtualbox"
 
 # Kubernetes dev tools  ---
@@ -212,6 +223,7 @@ cask "sublime-text"
 cask "miaoyan"                  # https://github.com/tw93/MiaoYan
 cask "r-app"
 mas "Xcode", id: 497799835
+mas "TestFlight", id: 899247664
 
 # Other desktop dev tools  ---
 cask "postman"
@@ -265,7 +277,7 @@ mas "Keynote", id: 361285480
 # Social media, messaging, and communication apps  ---
 cask "whatsapp"
 cask "slack"
-#cask "zoom"
+cask "zoom" unless canva_managed            # Canva: Iru installs /Applications/zoom.us.app
 
 # Photo & video  ---
 cask "fujifilm-x-raw-studio"    # https://fujifilm-x.com/global/products/software/x-raw-studio/
@@ -279,6 +291,7 @@ cask "chatgpt"                                  # https://chatgpt.com/
 cask "claude"                                   # https://claude.ai/download
 cask "claude-code"                              # https://claude.com/product/claude-code
 cask "codex"                                    # https://github.com/openai/codex
+cask "anthropics/tap/ant", trusted: true        # CLI for the Claude Platform
 mas "Spokenly", id: 6740315592                  # https://spokenly.app/
 brew "anomalyco/tap/opencode", trusted: true    # https://github.com/anomalyco/opencode
 # LSPs for opencode
@@ -310,3 +323,4 @@ cask "transmission"                     # https://transmissionbt.com/
 cask "zotero"
 mas "Amphetamine", id: 937984704
 mas "Shareful", id: 1522267256
+mas "DigiD", id: 1208460960

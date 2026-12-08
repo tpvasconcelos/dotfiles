@@ -26,6 +26,9 @@ export SHELL_DIR_FUNCTIONS="$DOTFILES_DIR/shell/functions"
 export SHELL_DIR_INTERACTIVE="$DOTFILES_DIR/shell/interactive"
 export SHELL_DIR_EXTRA_STARTUP_SCRIPTS="$DOTFILES_DIR/shell/extra_startup_scripts"
 
+# `brew bundle --global` reads the repo's Brewfile directly: Mackup ignores it, so there is no ~/.Brewfile copy to drift.
+export HOMEBREW_BUNDLE_FILE_GLOBAL="$DOTFILES_DIR/Mackup/.Brewfile"
+
 # This exports HOMEBREW_PREFIX, HOMEBREW_CELLAR,
 # HOMEBREW_REPOSITORY, MANPATH, INFOPATH, and
 # appends homebrew-managed bins to PATH,
