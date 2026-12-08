@@ -2,9 +2,6 @@
 # Machine profile
 ################################################################################
 
-# On a Canva work machine the dev-env (Ansible + Iru) installs some software
-# itself. Homebrew must not install those entries there: the installs collide
-# with Canva's files or get removed again on the next Ansible run.
 canva_managed = Dir.exist?(File.expand_path("~/.ansible-dev-env"))
 
 
