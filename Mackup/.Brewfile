@@ -222,6 +222,10 @@ cask "r-app"
 mas "Xcode", id: 497799835
 mas "TestFlight", id: 899247664
 
+# 3D and game development  ---
+cask "blender"
+cask "epic-games"               # Install the Unreal Engine version via the launcher
+
 # Other desktop dev tools  ---
 cask "postman"
 cask "proxyman"                 # https://github.com/ProxymanApp/Proxyman
