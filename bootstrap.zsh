@@ -345,6 +345,9 @@ log_info "Creating bin/ and src/ directories for Golang..."
 mkdir -p "$HOME/go/bin" "$HOME/go/src"
 
 log_info "Restoring application settings (using Mackup)..."
+# NOTE: this also upgrades an outdated Mackup, because old versions replace the
+# settings with symlinks into this repo instead of copying them
+brew install --no-ask mackup
 ln -snfTv "$(realpath .mackup.cfg)" "$HOME/.mackup.cfg"
 mackup restore --force
 
