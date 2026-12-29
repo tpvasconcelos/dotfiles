@@ -56,9 +56,9 @@ tau-clean-all-pips() {
   for pyv in "${py_to_uninstall[@]}"; do
     # check if pyv is empty
     if [[ -z "${pyv}" ]]; then
-      py_executable="$(uv python find)"
+      py_executable="$(_tau::uv python find)"
     else
-      py_executable="$(uv python find "${pyv}")"
+      py_executable="$(_tau::uv python find "${pyv}")"
     fi
     if ! command -v "$py_executable" 1>/dev/null 2>&1; then
       # This should never happen!

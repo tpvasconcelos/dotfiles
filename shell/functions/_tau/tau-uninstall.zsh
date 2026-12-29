@@ -83,7 +83,7 @@ tau-uninstall() {
   fi
 
   log_info "Uninstalling Python ${py_version_patch}"
-  uv python uninstall "${py_version_patch}" || return 1
+  _tau::uv python uninstall "${py_version_patch}" || return 1
 
   tau-rehash
 }

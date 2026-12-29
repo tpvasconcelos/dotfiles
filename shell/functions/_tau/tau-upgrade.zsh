@@ -76,7 +76,7 @@ tau-upgrade() {
   fi
 
   log_info "Uninstalling Python ${base_version_patch}"
-  uv python uninstall "${base_version_patch}"
+  _tau::uv python uninstall "${base_version_patch}"
 
   log_info "Installing Python ${new_version_patch}"
   tau-install "${new_version_patch}"

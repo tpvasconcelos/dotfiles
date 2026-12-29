@@ -10,6 +10,15 @@ _tau::mk_root_dir() {
   fi
 }
 
+_tau::uv() {
+  # Run uv without the tau shims on PATH
+  #
+  # uv inspects every python it finds on PATH. The shims refuse to run its
+  # probe script, so each uv call would print one warning per shim.
+  local -a path_without_shims=("${(@)path:#${TAU_ROOT}/shims}")
+  PATH="${(j.:.)path_without_shims}" command uv "$@"
+}
+
 _tau::patch_to_minor() {
   # Extract the minor version from a patch version
   #

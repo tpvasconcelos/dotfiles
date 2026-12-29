@@ -36,11 +36,10 @@ tau-install() {
   py_version_patch="$(tau-latest-available "${py_version_user_input}")"
 
   if contains "$(tau-versions --squash)" "$py_version_patch"; then
-    # FIXME: This assumes that you only have stable CPython versions installed
     log_info "Skipping: Python $py_version_patch is already installed."
   else
     log_info "Installing Python '${py_version_patch}'"
-    uv python install "${py_version_patch}"
+    _tau::uv python install "${py_version_patch}"
   fi
 
   # Re-generate the shims

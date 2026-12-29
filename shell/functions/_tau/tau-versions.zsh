@@ -1,7 +1,7 @@
 tau-versions() {
   # Usage: tau versions [--minor] [--latest] [--squash]
   #
-  # Print Python versions installed in this system (via tau or uv).
+  # Print the final Python versions installed in this system (via tau or uv).
   #
   # Options:
   #   --minor     Output minor versions instead of patch versions.
@@ -47,7 +47,9 @@ tau-versions() {
   done
 
   local py_versions
-  py_versions="$(uv python list --only-installed --output-format=json | jq -r '.[].version' | sort -V)"
+  # NOTE: pre-releases (e.g. 3.14.0rc2) are left out - the rest of tau only understands
+  # final versions, and "3.14.0rc2" would otherwise pass for an installed "3.14.0"
+  py_versions="$(_tau::uv python list --only-installed --output-format=json | jq -r '.[].version' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -uV)"
   if [[ "${minor}" == true ]]; then
     py_versions="$(echo "${py_versions}" | _tau::patch_to_minor)"
   fi
