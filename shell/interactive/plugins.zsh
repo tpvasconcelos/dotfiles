@@ -11,7 +11,6 @@ plugins=(
   # Built-in  ---
   aws
   colored-man-pages
-  command-not-found
   docker
   docker-compose
   extract
