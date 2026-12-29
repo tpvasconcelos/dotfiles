@@ -244,9 +244,6 @@ hc-update-everything() {
   # Update Yarn globals only when packages are configured.
   _hc::run_update_step --label "Yarn global package updates" _hc::update_yarn_globals
 
-  # Update RubyGems itself (Homebrew's Ruby installation is user-owned)
-  _hc::run_update_step gem update --system
-
   # Check for expired gpg keys
   _hc::run_update_step --label "GPG key check" _hc::check_expired_gpg_keys
 
@@ -345,7 +342,8 @@ hc-reclaim-diskspace() {
   pnpm store prune
 
   log_info "Clearing Ruby gems caches..."
-  sudo gem cleanup
+  # NOTE: no sudo here - root-owned gem files break later Homebrew Ruby upgrades
+  gem cleanup
 
   # NOTE: long-lived `uv run`/`uvx` processes (MCP servers, background apps) hold a
   # shared lock on the cache for their entire lifetime, so on this machine the lock is

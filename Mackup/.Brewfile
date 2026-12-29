@@ -61,11 +61,11 @@ brew "kcat"                 # https://github.com/edenhill/kcat
 
 # Programming languages  ---
 brew "golang"               # old unavailable flag: --cross-compile-common
-brew "ruby"
+brew "ruby", link: :overwrite
 brew "mise"                 # https://mise.jdx.dev/ (~/.zshrc activates it)
 
 # Javascript dev tools  ---
-brew "node" unless canva_managed            # Canva: /usr/local/bin/node
+brew "node", link: :overwrite unless canva_managed            # Canva: /usr/local/bin/node
 brew "yarn"
 
 # Infra/DevOps tools  ---

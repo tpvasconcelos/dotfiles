@@ -117,9 +117,9 @@ fi
 
 # Install and use mas (https://github.com/mas-cli/mas)
 # to install Xcode directly from the App Store
-if ! cmd_exists mas; then
-  brew install mas
-fi
+# NOTE: this also upgrades an outdated mas, because old versions can't install
+# anything from the App Store (https://github.com/mas-cli/mas/issues/1029)
+brew install --no-ask mas
 if [[ -r "/Applications/Xcode.app" ]]; then
  log_success "Xcode is already installed!"
 else

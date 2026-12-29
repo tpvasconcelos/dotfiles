@@ -190,7 +190,7 @@ class UpdateEverythingTests(unittest.TestCase):
         self.assertIn("Done!", result.stdout)
         self.assertIn(["brew", "upgrade", "--no-ask"], events)
         self.assertIn(["npm", "update", "--global", "--no-fund"], events)
-        self.assertIn(["gem", "update", "--system"], events)
+        self.assertFalse(any(event[0] == "gem" for event in events))
         self.assertIn("Skipping Yarn: no global packages", result.stdout)
         self.assertNotIn(["zsh"], events)
         self.assertFalse(any(event[0] == "sudo" for event in events))
@@ -222,7 +222,7 @@ class UpdateEverythingTests(unittest.TestCase):
             ["brew", "upgrade", "--no-ask", "--greedy-latest"],
         ])
         self.assertIn(["uv", "tool", "upgrade", "--all"], events)
-        self.assertIn(["gem", "update", "--system"], events)
+        self.assertTrue(any(event[0] == "gpg" for event in events))
         self.assertEqual(events[-1][0:2], ["sudo", "softwareupdate"])
 
     def test_bundle_failure_does_not_block_existing_package_upgrades(self):
@@ -247,11 +247,11 @@ class UpdateEverythingTests(unittest.TestCase):
         result, events = self.run_updater(interactive=True, failures={
             "rustup update": 3,
             "gh extension upgrade --all": 4,
-            "gem update --system": 5,
+            "npm update --global --no-fund": 5,
         })
         self.assert_failed(result, "rustup update (exit 3)")
         for label in (
-            "gh extension upgrade --all (exit 4)", "gem update --system (exit 5)",
+            "gh extension upgrade --all (exit 4)", "npm update --global --no-fund (exit 5)",
         ):
             self.assertIn(label, result.stderr)
         self.assertIn("3 failed step(s)", result.stderr)
@@ -263,7 +263,7 @@ class UpdateEverythingTests(unittest.TestCase):
         })
         self.assert_failed(result, "npm install npm --global --no-fund (exit 12)")
         self.assertIn(["npm", "update", "--global", "--no-fund"], events)
-        self.assertIn(["gem", "update", "--system"], events)
+        self.assertTrue(any(event[0] == "gpg" for event in events))
 
     def test_system_update_failure_is_recorded(self):
         command = "sudo softwareupdate --install --all --verbose --force --agree-to-license"
@@ -315,13 +315,13 @@ class UpdateEverythingTests(unittest.TestCase):
     def test_yarn_directory_failure_is_recorded(self):
         result, events = self.run_updater(failures={"yarn global dir --silent": 13})
         self.assert_failed(result, "Yarn global package updates (exit 13)")
-        self.assertIn(["gem", "update", "--system"], events)
+        self.assertTrue(any(event[0] == "gpg" for event in events))
 
     def test_invalid_yarn_manifest_is_a_failure(self):
         result, events = self.run_updater(manifest="invalid JSON")
         self.assert_failed(result, "Yarn global package updates")
         self.assertNotIn(["yarn", "global", "upgrade", "--non-interactive"], events)
-        self.assertIn(["gem", "update", "--system"], events)
+        self.assertTrue(any(event[0] == "gpg" for event in events))
 
     def test_yarn_upgrade_failure_is_recorded(self):
         result, _ = self.run_updater(
