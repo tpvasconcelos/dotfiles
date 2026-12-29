@@ -141,6 +141,15 @@ else
   log_success "No missing system components for Xcode!"
 fi
 
+# Unreal needs the Metal compiler, which can be a separate Xcode download.
+if ! xcrun --sdk macosx metal --version &>/dev/null &&
+   xcodebuild -help 2>&1 | grep -- '-downloadComponent' >/dev/null; then
+  log_info "Installing the Metal toolchain for Xcode..."
+  if ! xcodebuild -downloadComponent MetalToolchain; then
+    log_warning "Retry xcodebuild -downloadComponent MetalToolchain before using Unreal Engine."
+  fi
+fi
+
 ################################################################################
 # Brewfile dependencies
 ################################################################################
