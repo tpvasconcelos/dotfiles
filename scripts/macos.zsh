@@ -124,9 +124,17 @@ sudo pmset -a autorestart 1
 # Sleep the display after 5 minutes
 sudo pmset -a displaysleep 5
 
-# Set machine sleep to 60 minutes on charger (wall power)
-sudo pmset -c sleep 60
-sudo pmset -c disksleep 60
+# Never sleep on charger (wall power), so that a personal Mac can stay on as
+# a home server. A Canva-managed Mac still sleeps after 60 minutes
+# NOTE: this is the same check as `canva_managed` in Mackup/.Brewfile, and a
+#       closed lid still puts a MacBook to sleep unless a display is attached
+if [[ -d ~/.ansible-dev-env ]]; then
+  sudo pmset -c sleep 60
+  sudo pmset -c disksleep 60
+else
+  sudo pmset -c sleep 0
+  sudo pmset -c disksleep 0
+fi
 
 # Set machine sleep to 10 minutes on battery
 sudo pmset -b sleep 10
