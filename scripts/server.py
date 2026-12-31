@@ -93,6 +93,12 @@ def run_as_admin(calls: list[list[str]]) -> None:
     subprocess.run(["osascript", "-e", f'do shell script "{script}" with administrator privileges'], check=True)
 
 
+def refresh_widget() -> None:
+    """Tell the Desktop widget from scripts/server-widget, if it is installed."""
+    if (Path.home() / "Applications/Server Mode.app").exists():
+        subprocess.run(["open", "-g", "servermode://refresh"], check=False)
+
+
 def show() -> None:
     def pmset(*args: str) -> str:
         return subprocess.run(["pmset", "-g", *args], check=True, capture_output=True, text=True).stdout
@@ -131,6 +137,7 @@ def main() -> int:
     except subprocess.CalledProcessError:
         print("Not changed: macOS did not get the admin password.", file=sys.stderr)
         return 1
+    refresh_widget()
     if command == "travel":
         print("Ready to travel: it sleeps when you close the lid. Run server.py again when it is back.")
     show()
