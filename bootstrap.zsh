@@ -360,9 +360,6 @@ log_info "Setting up macOS preferences..."
 log_warning "This will update many of the default settings and system preferences!"
 source ./scripts/macos.zsh
 
-# Only does something on a Mac that has ~/.config/dotfiles/server.toml
-./scripts/server.py
-
 
 ################################################################################
 # If exists, run the extra local bootstrap script
