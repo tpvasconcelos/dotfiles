@@ -321,6 +321,7 @@ cask "istherenet"                       # https://lowtechguys.com/istherenet/
 cask "alt-tab"                          # https://github.com/lwouis/alt-tab-macos
 #cask "vuze"
 cask "transmission"                     # https://transmissionbt.com/
+cask "tailscale-app" unless canva_managed  # https://tailscale.com/  Private network between my own devices
 cask "zotero"
 mas "Amphetamine", id: 937984704
 mas "Shareful", id: 1522267256

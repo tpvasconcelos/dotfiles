@@ -116,7 +116,7 @@ cd ~/.dotfiles && ./bootstrap.zsh
 > [!NOTE]
 > If you want to add any extra/custom steps to the bootstrapping process, you can do so by defining a `~/.dotfiles/scripts/extra.zsh` file. This file will be sourced at the end of the bootstrapping process (just before the reboot prompt). **Note that the guarantee of idempotency mentioned in the previous _tip_ does not apply to this script, unless you take the necessary precautions yourself...**
 
-To keep a Mac awake as an always-on server, run `~/.dotfiles/scripts/server.py setup` on that Mac. It creates `~/.config/dotfiles/server.toml`, where you can change what it does. Before you put it in a bag, run `server.py travel`, and `server.py` when it is back. Both are also Raycast commands, once you add `scripts/raycast` in Raycast's settings under Script Commands. `server.py status` shows the current settings. For a Desktop widget that shows the mode and switches it, run `scripts/server-widget/install.zsh`, which needs Xcode. On every other Mac, the script does nothing.
+To keep a Mac awake as an always-on server, run `~/.dotfiles/scripts/server.py setup` on that Mac. It creates `~/.config/dotfiles/server.toml`, where you can change what it does. It also lets you switch without a password from then on, for those exact `pmset` commands only. Before you put it in a bag, run `server.py travel`, and `server.py` when it is back. Both are also Raycast commands, once you add `scripts/raycast` in Raycast's settings under Script Commands. `server.py status` shows the current settings. For a Desktop widget that shows the mode and switches it, run `scripts/server-widget/install.zsh`, which needs Xcode. On every other Mac, the script does nothing.
 
 ## Housekeeping
 

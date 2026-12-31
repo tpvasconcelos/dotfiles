@@ -5,19 +5,24 @@
 # ///
 """Keep an always-on Mac awake. Does nothing on a Mac without ~/.config/dotfiles/server.toml.
 
-usage: scripts/server.py            apply the settings in server.toml (asks for the admin password)
-       scripts/server.py setup      make this Mac a server: create server.toml, then apply it
+usage: scripts/server.py            apply the settings in server.toml
+       scripts/server.py setup      make this Mac a server: create server.toml, allow switching without
+                                    a password from then on, then apply it
        scripts/server.py travel     let it sleep in a bag, until the next plain `server.py`
        scripts/server.py status     show the settings in use, change nothing
 
-To stop being a server, set every option to false, run this, then delete server.toml.
+To stop being a server, set every option to false, run this, then delete server.toml
+and /etc/sudoers.d/server-mode.
 """
 
 import argparse
+import getpass
+import itertools
 import os
 import shlex
 import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
@@ -37,6 +42,8 @@ awake_on_battery = true
 awake_lid_closed = true
 """
 OPTIONS = [key for key in tomllib.loads(DEFAULT_CONFIG)]
+PMSET = "/usr/bin/pmset"
+SUDOERS = Path("/etc/sudoers.d/server-mode")
 
 
 def read_config(text: str) -> dict[str, bool]:
@@ -54,9 +61,9 @@ def commands(config: dict[str, bool]) -> list[list[str]]:
     power = "0" if config["awake_on_power"] else "60"
     battery = "0" if config["awake_on_battery"] else "10"
     return [
-        ["pmset", "-c", "sleep", power, "disksleep", power, "womp", "1"],  # womp: wake for network access
-        ["pmset", "-b", "sleep", battery, "disksleep", battery],
-        ["pmset", "-a", "disablesleep", "1" if config["awake_lid_closed"] else "0"],
+        [PMSET, "-c", "sleep", power, "disksleep", power, "womp", "1"],  # womp: wake for network access
+        [PMSET, "-b", "sleep", battery, "disksleep", battery],
+        [PMSET, "-a", "disablesleep", "1" if config["awake_lid_closed"] else "0"],
     ]
 
 
@@ -83,13 +90,31 @@ def summary(custom: str, current: str) -> str:
     ])
 
 
+def sudoers_rule(user: str) -> str:
+    """Let one user run exactly the pmset calls this script can make, and nothing else, without a password."""
+    states = [dict(zip(OPTIONS, values)) for values in itertools.product([True, False], repeat=len(OPTIONS))]
+    calls = sorted({" ".join(call) for state in states for call in commands(state)})
+    return f"# Made by the dotfiles' scripts/server.py setup\n{user} ALL=(root) NOPASSWD: {', '.join(calls)}\n"
+
+
+def install_sudoers_rule() -> None:
+    """Check the rule before installing it: a broken file in sudoers.d can lock everyone out of sudo."""
+    with tempfile.NamedTemporaryFile("w", suffix=".sudoers") as file:
+        file.write(sudoers_rule(getpass.getuser()))
+        file.flush()
+        subprocess.run(["/usr/sbin/visudo", "-cqf", file.name], check=True)
+        subprocess.run(["sudo", "install", "-o", "root", "-g", "wheel", "-m", "0440", file.name, SUDOERS], check=True)
+
+
 def run_as_admin(calls: list[list[str]]) -> None:
-    """Use sudo in a terminal. Elsewhere, such as in Raycast, macOS asks in a window."""
+    """No password once `setup` has run. Before that, ask with sudo in a terminal, or in a macOS window elsewhere."""
+    if all(subprocess.run(["sudo", "-n", *call], capture_output=True).returncode == 0 for call in calls):
+        return
     if sys.stdin.isatty():
         for call in calls:
             subprocess.run(["sudo", *call], check=True)
         return
-    script = " && ".join(shlex.join(["/usr/bin/" + call[0], *call[1:]]) for call in calls)
+    script = " && ".join(shlex.join(call) for call in calls)
     subprocess.run(["osascript", "-e", f'do shell script "{script}" with administrator privileges'], check=True)
 
 
@@ -133,6 +158,8 @@ def main() -> int:
     if command == "travel":  # server.toml stays as it is, so a plain run goes back to it
         config |= {"awake_on_battery": False, "awake_lid_closed": False}
     try:
+        if command == "setup":
+            install_sudoers_rule()
         run_as_admin(commands(config))
     except subprocess.CalledProcessError:
         print("Not changed: macOS did not get the admin password.", file=sys.stderr)
